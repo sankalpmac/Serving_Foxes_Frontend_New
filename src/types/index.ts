@@ -189,3 +189,90 @@ export interface EmailListLeads {
   list: { id: string; name: string };
   leads: ListLead[];
 }
+
+// ---------- CSV import ----------
+
+// The lead fields a CSV column can go into
+export type CsvField =
+  "fullName" | "email" | "phone" | "company" | "jobTitle" | "website";
+
+// For each field: null = not decided yet, -1 = "Don't match this field", otherwise a column number
+export type CsvMapping = Record<CsvField, number | null>;
+
+// A CSV file read in the browser, before it is imported
+export interface CsvDraft {
+  fileName: string;
+  header: string[];
+  rows: string[][];
+  mapping: CsvMapping;
+}
+
+// How the CSV's rows compare to the leads we already have (by phone number)
+export interface ImportDupeStats {
+  total: number;
+  newCount: number; // not in Leads and not repeated inside the file
+  existing: number; // same phone as an existing lead
+  repeated: number; // same phone as an earlier row in the file
+  noPhone: number;
+}
+
+// Answer from POST /lead-import/check-phones (phone keys = last 10 digits)
+export interface PhoneCheckResult {
+  existing: string[];
+  followUps: string[];
+}
+
+// One row sent to the Lead Parser
+export interface ParserLeadInput {
+  name: string;
+  number?: string;
+  email?: string;
+  phone?: string;
+  website?: string;
+  country?: string;
+}
+
+// What the Lead Parser says about one row
+export interface ParserResult {
+  phone_e164?: string | null;
+  phone_type?: string | null;
+  ch_status?: string | null;
+  ch_number?: string | null;
+  score?: number | string | null;
+  route?: string | null;
+  reason?: string | null;
+  how_to_fix?: string | null;
+}
+
+export type ParserExclusion = "no_number" | "not_active";
+
+// One lead ready to be saved
+export interface ImportLead {
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  company: string | null;
+  jobTitle: string | null;
+  website: string | null;
+  phoneType: string | null;
+  chStatus: string | null;
+  chNumber: string | null;
+  parserScore: number | null;
+  parserRoute: string | null;
+}
+
+// A row the Lead Parser did not pass, with why
+export interface ExcludedRow {
+  row: Record<string, string | null>;
+  reason: ParserExclusion;
+}
+
+// Shown in the "Import summary" window
+export interface ImportSummary {
+  fileName: string;
+  total: number;
+  saved: number;
+  followUps: number;
+  skipped: number;
+  excluded: ExcludedRow[];
+}

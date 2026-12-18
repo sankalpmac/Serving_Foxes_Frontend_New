@@ -41,6 +41,7 @@ import type {
 import { downloadCsv, leadsToCsvRows } from "../../utils/csv";
 import { handleApiError } from "../../utils/errorHandler";
 import { LOCKED_MESSAGE } from "../../utils/leadRules";
+import CsvImport from "./CsvImport";
 import EmailLists from "./EmailLists";
 
 // No filter chosen ("all" everywhere).
@@ -558,6 +559,9 @@ const Prospects = () => {
             matching={matching}
             total={total}
             onAddLead={isAdmin ? openAddForm : undefined}
+            importControls={
+              isAdmin ? <CsvImport onImported={reloadList} /> : undefined
+            }
             selectedCount={selectedCount}
             onAddToList={isManager ? () => setAddToListOpen(true) : undefined}
             onExportSelection={isManager ? handleExportSelection : undefined}

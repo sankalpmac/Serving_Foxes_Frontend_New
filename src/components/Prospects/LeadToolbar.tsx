@@ -13,6 +13,7 @@ interface LeadToolbarProps {
   matching: number; // leads that match the filters
   total: number; // all leads
   onAddLead?: () => void; // only given to admins, who are the only ones allowed to add leads
+  importControls?: ReactNode; // Import CSV buttons (admins only), shown after Add lead
   selectedCount?: number; // ticked leads
   onAddToList?: () => void; // only given to managers
   onExportSelection?: () => void; // only given to managers
@@ -30,6 +31,7 @@ const LeadToolbar = ({
   matching,
   total,
   onAddLead,
+  importControls,
   selectedCount = 0,
   onAddToList,
   onExportSelection,
@@ -42,6 +44,7 @@ const LeadToolbar = ({
           <Plus /> Add lead
         </Button>
       )}
+      {importControls}
       {onAddToList && (
         <Button
           size="icon"

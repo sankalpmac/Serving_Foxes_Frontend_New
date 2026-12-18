@@ -12,7 +12,13 @@ interface AccessRequestsTableProps {
 }
 
 // People who signed up and are waiting for an admin.
-const AccessRequestsTable = ({ requests, loading, busyId, onApprove, onDecline }: AccessRequestsTableProps) => {
+const AccessRequestsTable = ({
+  requests,
+  loading,
+  busyId,
+  onApprove,
+  onDecline,
+}: AccessRequestsTableProps) => {
   return (
     <div className="surface-panel overflow-hidden">
       <Table>
@@ -43,7 +49,11 @@ const AccessRequestsTable = ({ requests, loading, busyId, onApprove, onDecline }
                 <Td>{new Date(member.createdAt).toLocaleDateString()}</Td>
                 <Td className="text-right">
                   <div className="flex justify-end gap-2">
-                    <Button size="sm" disabled={busyId === member.id} onClick={() => onApprove(member.id)}>
+                    <Button
+                      size="sm"
+                      disabled={busyId === member.id}
+                      onClick={() => onApprove(member.id)}
+                    >
                       <Check /> Approve
                     </Button>
                     <Button
