@@ -9,15 +9,19 @@ interface TabsProps {
   tabs: Tab[];
   activeTab: string;
   onChange: (value: string) => void;
+  fullWidth?: boolean; // true: tabs share the full width equally (login page). false: tabs sit on the left (Admin page).
 }
 
 // The tab switcher from the old app (grey bar, white active tab).
 // The page keeps activeTab in its own state and shows the matching content.
-const Tabs = ({ tabs, activeTab, onChange }: TabsProps) => {
+const Tabs = ({ tabs, activeTab, onChange, fullWidth = true }: TabsProps) => {
   return (
     <div
-      className="grid h-9 w-full items-center rounded-lg bg-muted p-1 text-muted-foreground"
-      style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+      className={cn(
+        "items-center rounded-lg bg-muted p-1 text-muted-foreground",
+        fullWidth ? "grid h-9 w-full" : "flex h-auto w-full flex-wrap justify-start gap-1",
+      )}
+      style={fullWidth ? { gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` } : undefined}
     >
       {tabs.map((tab) => (
         <button

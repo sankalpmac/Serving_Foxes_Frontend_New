@@ -38,3 +38,26 @@ export interface ChangePasswordData {
   currentPassword: string;
   newPassword: string;
 }
+
+// A row on the Admin page (GET /members)
+export interface Member {
+  id: string;
+  email: string;
+  fullName: string | null;
+  status: string; // "pending", "approved" or "rejected"
+  createdAt: string;
+  role: Role;
+  warmFlow: boolean;
+  interestedLeads: boolean;
+}
+
+// GET /dashboard/stats. The totals are null for everyone except admins.
+export interface DashboardStats {
+  assigned: number;
+  leads: number | null;
+  candidates: number | null;
+  pending: number | null;
+}
+
+// Roles an admin can give from the Members list (never Admin)
+export type AssignableRole = "member" | "senior_consultant" | "hr_consultant";

@@ -1,4 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
 
 import { getMe } from "../api/authApi";
@@ -21,14 +27,18 @@ interface AuthProviderProps {
 }
 
 const AuthProvider = ({ children }: AuthProviderProps) => {
-  const [token, setToken] = useState<string | null>(localStorage.getItem("token"));
+  const [token, setToken] = useState<string | null>(
+    localStorage.getItem("token"),
+  );
 
   const [user, setUser] = useState<User | null>(() => {
     const storedUser = localStorage.getItem("user");
     return storedUser ? JSON.parse(storedUser) : null;
   });
 
-  const [loading, setLoading] = useState<boolean>(!!localStorage.getItem("token"));
+  const [loading, setLoading] = useState<boolean>(
+    !!localStorage.getItem("token"),
+  );
 
   const login = (token: string, userData: User) => {
     localStorage.setItem("token", token);
@@ -60,13 +70,19 @@ const AuthProvider = ({ children }: AuthProviderProps) => {
   useEffect(() => {
     if (!localStorage.getItem("token")) return;
 
-    getMe()
-      .then((response) => {
+    const checkSavedLogin = async () => {
+      try {
+        const response = await getMe();
         localStorage.setItem("user", JSON.stringify(response.data));
         setUser(response.data);
-      })
-      .catch(() => logout())
-      .finally(() => setLoading(false));
+      } catch {
+        logout();
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    checkSavedLogin();
   }, [logout]);
 
   const value: AuthContextType = {

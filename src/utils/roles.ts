@@ -1,4 +1,4 @@
-import type { Role } from "../types";
+import type { AssignableRole, Role } from "../types";
 
 // Same rules as the old app (business-suite src/lib/roles.ts).
 
@@ -8,6 +8,9 @@ export const ROLE_LABEL: Record<Role, string> = {
   hr_consultant: "HR / Quality consultant",
   member: "Team member",
 };
+
+// Roles an admin can hand out from the Members list (never Admin).
+export const ASSIGNABLE_ROLES: AssignableRole[] = ["member", "senior_consultant", "hr_consultant"];
 
 export type ModuleKey =
   | "dashboard"

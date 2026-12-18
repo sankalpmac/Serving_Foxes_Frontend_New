@@ -15,10 +15,20 @@ interface RequestAccessFormProps {
   loading: boolean;
 }
 
-const RequestAccessForm = ({ formData, onChange, onSubmit, loading }: RequestAccessFormProps) => {
+const RequestAccessForm = ({
+  formData,
+  onChange,
+  onSubmit,
+  loading,
+}: RequestAccessFormProps) => {
   return (
     <form className="mt-5 space-y-4" onSubmit={onSubmit}>
-      <FormField label="Full name" name="fullName" value={formData.fullName} onChange={onChange} />
+      <FormField
+        label="Full name"
+        name="fullName"
+        value={formData.fullName}
+        onChange={onChange}
+      />
       <FormField
         label="Email"
         name="email"
@@ -38,7 +48,9 @@ const RequestAccessForm = ({ formData, onChange, onSubmit, loading }: RequestAcc
       <Button type="submit" className="w-full" disabled={loading}>
         {loading ? "Creating account…" : "Create account"}
       </Button>
-      <p className="text-xs text-muted-foreground">Your team will review your access request.</p>
+      <p className="text-xs text-muted-foreground">
+        Your team will review your access request.
+      </p>
     </form>
   );
 };

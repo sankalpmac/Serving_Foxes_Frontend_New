@@ -13,6 +13,7 @@ import Pending from "../pages/Auth/Pending";
 
 // App Pages
 import Dashboard from "../pages/Dashboard/Dashboard";
+import Admin from "../pages/Admin/Admin";
 import ComingSoon from "../pages/ComingSoon/ComingSoon";
 
 // Lets a page open only when signed in, approved, and allowed for the user's role.
@@ -51,6 +52,9 @@ const HomeRedirect = () => {
   return <Navigate to={user ? homePath(user.role) : "/login"} replace />;
 };
 
+// Pages that already exist. Add a path here when its page is built.
+const BUILT_PAGES = ["/dashboard", "/admin"];
+
 const AppRoutes = () => {
   return (
     <Routes>
@@ -67,11 +71,14 @@ const AppRoutes = () => {
         }
       >
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/admin" element={<Admin />} />
 
         {/* Pages not built yet. Replace each one with its real page as we build it. */}
-        {NAV_ITEMS.filter((item) => item.path !== "/dashboard").map((item) => (
-          <Route key={item.path} path={item.path} element={<ComingSoon />} />
-        ))}
+        {NAV_ITEMS.filter((item) => !BUILT_PAGES.includes(item.path)).map(
+          (item) => (
+            <Route key={item.path} path={item.path} element={<ComingSoon />} />
+          ),
+        )}
       </Route>
 
       {/* Default Route */}
