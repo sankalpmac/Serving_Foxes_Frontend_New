@@ -1,0 +1,61 @@
+import { Plus, SlidersHorizontal } from "lucide-react";
+import type { ChangeEvent } from "react";
+import Button from "../common/Button";
+import Input from "../common/Input";
+
+interface LeadToolbarProps {
+  search: string;
+  onSearchChange: (value: string) => void;
+  showFilters: boolean;
+  activeFilterCount: number;
+  onToggleFilters: () => void;
+  loading: boolean;
+  matching: number; // leads that match the filters
+  total: number; // all leads
+  onAddLead?: () => void; // only given to admins, who are the only ones allowed to add leads
+}
+
+// Search box, Filters button and "Showing X of Y".
+const LeadToolbar = ({
+  search,
+  onSearchChange,
+  showFilters,
+  activeFilterCount,
+  onToggleFilters,
+  loading,
+  matching,
+  total,
+  onAddLead,
+}: LeadToolbarProps) => {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {onAddLead && (
+        <Button size="sm" onClick={onAddLead}>
+          <Plus /> Add lead
+        </Button>
+      )}
+      <Input
+        placeholder="Search name, email, phone, company, notes…"
+        className="w-64"
+        value={search}
+        onChange={(e: ChangeEvent<HTMLInputElement>) =>
+          onSearchChange(e.target.value)
+        }
+      />
+      <Button
+        size="sm"
+        variant={showFilters || activeFilterCount > 0 ? "secondary" : "outline"}
+        onClick={onToggleFilters}
+      >
+        <SlidersHorizontal /> Filters
+        {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+      </Button>
+      <span className="ml-auto whitespace-nowrap text-sm text-muted-foreground">
+        {loading ? "Loading… " : ""}Showing {matching.toLocaleString()} of{" "}
+        {total.toLocaleString()}
+      </span>
+    </div>
+  );
+};
+
+export default LeadToolbar;

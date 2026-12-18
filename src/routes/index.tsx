@@ -16,6 +16,8 @@ import Dashboard from "../pages/Dashboard/Dashboard";
 import Admin from "../pages/Admin/Admin";
 import ComingSoon from "../pages/ComingSoon/ComingSoon";
 
+import Prospects from "../pages/Prospects/Prospects";
+
 // Lets a page open only when signed in, approved, and allowed for the user's role.
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -53,7 +55,7 @@ const HomeRedirect = () => {
 };
 
 // Pages that already exist. Add a path here when its page is built.
-const BUILT_PAGES = ["/dashboard", "/admin"];
+const BUILT_PAGES = ["/dashboard", "/admin", "/marketing"];
 
 const AppRoutes = () => {
   return (
@@ -72,6 +74,7 @@ const AppRoutes = () => {
       >
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/admin" element={<Admin />} />
+        <Route path="/marketing" element={<Prospects />} />
 
         {/* Pages not built yet. Replace each one with its real page as we build it. */}
         {NAV_ITEMS.filter((item) => !BUILT_PAGES.includes(item.path)).map(

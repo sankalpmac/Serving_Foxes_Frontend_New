@@ -21,14 +21,39 @@ export const Table = ({ children }: TableProps) => {
   );
 };
 
-export const Tr = ({ children }: TableProps) => {
-  return <tr className="border-b transition-colors hover:bg-muted/50">{children}</tr>;
+interface TrProps {
+  children: ReactNode;
+  className?: string;
+}
+
+export const Tr = ({ children, className }: TrProps) => {
+  return (
+    <tr
+      className={cn("border-b transition-colors hover:bg-muted/50", className)}
+    >
+      {children}
+    </tr>
+  );
 };
 
-export const Th = ({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) => {
-  return <th className={cn("h-10 px-2 text-left align-middle font-medium text-muted-foreground", className)} {...props} />;
+export const Th = ({
+  className,
+  ...props
+}: ThHTMLAttributes<HTMLTableCellElement>) => {
+  return (
+    <th
+      className={cn(
+        "h-10 px-2 text-left align-middle font-medium text-muted-foreground",
+        className,
+      )}
+      {...props}
+    />
+  );
 };
 
-export const Td = ({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) => {
+export const Td = ({
+  className,
+  ...props
+}: TdHTMLAttributes<HTMLTableCellElement>) => {
   return <td className={cn("p-2 align-middle", className)} {...props} />;
 };
