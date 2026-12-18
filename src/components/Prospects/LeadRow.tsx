@@ -1,14 +1,30 @@
-import { ExternalLink, History, Mail, Pencil, Trash2 } from "lucide-react";
+import {
+  ExternalLink,
+  History,
+  Lock,
+  Mail,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import type { Lead } from "../../types";
 import { toUrl } from "../../utils/format";
-import { getDeleteBlockReason } from "../../utils/leadRules";
+import {
+  getDeleteBlockReason,
+  isAssignmentLocked,
+} from "../../utils/leadRules";
+import Checkbox from "../common/Checkbox";
+import Select from "../common/Select";
 import { Td, Tr } from "../common/Table";
 import CallStatusBadge from "./CallStatusBadge";
 
 interface LeadRowProps {
   lead: Lead;
   callerName: string | null; // null when nobody is assigned
-  canManage: boolean; // managers may edit and delete
+  canManage: boolean; // managers may tick, assign, edit and delete
+  checked: boolean;
+  callerOptions: { value: string; label: string }[]; // "Unassigned" + every caller
+  onToggle: (lead: Lead, checked: boolean) => void;
+  onAssign: (lead: Lead, memberId: string | null) => void;
   onOpenDetails: (lead: Lead) => void;
   onEdit: (lead: Lead) => void;
   onDelete: (lead: Lead) => void;
@@ -39,6 +55,10 @@ const LeadRow = ({
   lead,
   callerName,
   canManage,
+  checked,
+  callerOptions,
+  onToggle,
+  onAssign,
   onOpenDetails,
   onEdit,
   onDelete,
@@ -59,6 +79,16 @@ const LeadRow = ({
         lead.unreadReplyAt ? "bg-primary/10 hover:bg-primary/15" : undefined
       }
     >
+      {canManage && (
+        <Td>
+          <Checkbox
+            checked={checked}
+            onChange={(value) => onToggle(lead, value)}
+            label={`Select ${lead.fullName}`}
+          />
+        </Td>
+      )}
+
       {/* Name (click to open the details), with a "Reply" badge when the lead answered an email */}
       <Td className="font-medium">
         <span className="inline-flex items-center gap-1.5">
@@ -134,9 +164,33 @@ const LeadRow = ({
         )}
       </Td>
 
+      {/* Managers pick the caller here; everyone else just sees the name */}
       <Td>
-        {callerName ?? (
-          <span className="text-muted-foreground">Unassigned</span>
+        {canManage ? (
+          <div className="flex items-center gap-1">
+            <Select
+              value={lead.assignedTo ?? "__unassigned__"}
+              options={callerOptions}
+              onChange={(value) =>
+                onAssign(lead, value === "__unassigned__" ? null : value)
+              }
+              label={`Caller for ${lead.fullName}`}
+              className="w-44"
+            />
+            {isAssignmentLocked(lead) && (
+              <span
+                title="Follow-up waiting — stays with this member until it's done"
+                aria-label="Assignment locked: follow-up waiting"
+                className="text-warning"
+              >
+                <Lock className="size-3.5" />
+              </span>
+            )}
+          </div>
+        ) : (
+          (callerName ?? (
+            <span className="text-muted-foreground">Unassigned</span>
+          ))
         )}
       </Td>
 

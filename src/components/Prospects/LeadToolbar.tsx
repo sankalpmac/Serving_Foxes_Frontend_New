@@ -1,5 +1,5 @@
 import { Plus, SlidersHorizontal } from "lucide-react";
-import type { ChangeEvent } from "react";
+import type { ChangeEvent, ReactNode } from "react";
 import Button from "../common/Button";
 import Input from "../common/Input";
 
@@ -13,9 +13,10 @@ interface LeadToolbarProps {
   matching: number; // leads that match the filters
   total: number; // all leads
   onAddLead?: () => void; // only given to admins, who are the only ones allowed to add leads
+  children?: ReactNode; // extra controls after Filters (Pick, selection bar)
 }
 
-// Search box, Filters button and "Showing X of Y".
+// Search box, Filters button, the extra controls passed in, and "Showing X of Y".
 const LeadToolbar = ({
   search,
   onSearchChange,
@@ -26,6 +27,7 @@ const LeadToolbar = ({
   matching,
   total,
   onAddLead,
+  children,
 }: LeadToolbarProps) => {
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -50,6 +52,7 @@ const LeadToolbar = ({
         <SlidersHorizontal /> Filters
         {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
       </Button>
+      {children}
       <span className="ml-auto whitespace-nowrap text-sm text-muted-foreground">
         {loading ? "Loading… " : ""}Showing {matching.toLocaleString()} of{" "}
         {total.toLocaleString()}

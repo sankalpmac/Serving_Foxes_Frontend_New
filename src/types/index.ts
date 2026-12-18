@@ -145,3 +145,14 @@ export interface TimelineEntry {
 
 // Roles an admin can give from the Members list (never Admin)
 export type AssignableRole = "member" | "senior_consultant" | "hr_consultant";
+
+// Answer from "Assign": how many leads moved, and the ids that stayed with their member (follow-up waiting)
+export interface AssignResult {
+  moved: number;
+  locked: string[];
+}
+
+// Answer from "Pick N": the ids of the leads to tick
+export interface PickResult {
+  leadIds: string[];
+}

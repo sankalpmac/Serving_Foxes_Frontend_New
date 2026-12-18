@@ -1,11 +1,13 @@
 import axiosInstance from "./axiosInstance";
 import type {
   ApiResponse,
+  AssignResult,
   LeadDetails,
   LeadFilterOptions,
   LeadFilters,
   LeadFormData,
   LeadsPage,
+  PickResult,
   TimelineEntry,
 } from "../types";
 
@@ -88,6 +90,40 @@ export const markLeadRepliesRead = async (
 ): Promise<ApiResponse<null>> => {
   const response = await axiosInstance.post<ApiResponse<null>>(
     `/leads/${leadId}/mark-replies-read`,
+  );
+  return response.data;
+};
+
+// memberId null = take the caller off. override = Admin moves leads that have a follow-up waiting.
+export const assignLeads = async (
+  leadIds: string[],
+  memberId: string | null,
+  override = false,
+): Promise<ApiResponse<AssignResult>> => {
+  const response = await axiosInstance.post<ApiResponse<AssignResult>>(
+    "/leads/assign",
+    {
+      leadIds,
+      memberId,
+      override,
+    },
+  );
+  return response.data;
+};
+
+// owner: "__unassigned__" or a caller's id. Uses the same filters and search as the list.
+export const pickLeads = async (
+  filters: LeadFilters,
+  search: string,
+  owner: string,
+  count: number,
+): Promise<ApiResponse<PickResult>> => {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const response = await axiosInstance.get<ApiResponse<PickResult>>(
+    "/leads/pick",
+    {
+      params: { ...filters, search, timeZone, owner, count },
+    },
   );
   return response.data;
 };

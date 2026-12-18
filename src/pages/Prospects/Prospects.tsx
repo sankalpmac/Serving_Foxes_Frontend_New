@@ -3,6 +3,7 @@ import type { ChangeEvent, FormEvent } from "react";
 import { toast } from "sonner";
 
 import {
+  assignLeads,
   createLead,
   deleteLead,
   getLeadById,
@@ -10,6 +11,7 @@ import {
   getLeads,
   getLeadTimeline,
   markLeadRepliesRead,
+  pickLeads,
   updateLead,
 } from "../../api/leadApi";
 import Tabs from "../../components/common/Tabs";
@@ -18,8 +20,10 @@ import LeadDetailsPanel from "../../components/Prospects/LeadDetailsPanel";
 import LeadFilterPanel from "../../components/Prospects/LeadFilterPanel";
 import LeadFormModal from "../../components/Prospects/LeadFormModal";
 import LeadPagination from "../../components/Prospects/LeadPagination";
+import LeadPickBar from "../../components/Prospects/LeadPickBar";
 import LeadQuickViews from "../../components/Prospects/LeadQuickViews";
 import type { QuickView } from "../../components/Prospects/LeadQuickViews";
+import LeadSelectionBar from "../../components/Prospects/LeadSelectionBar";
 import LeadTable from "../../components/Prospects/LeadTable";
 import LeadToolbar from "../../components/Prospects/LeadToolbar";
 import { useAuth } from "../../context/AuthContext";
@@ -32,6 +36,7 @@ import type {
   TimelineEntry,
 } from "../../types";
 import { handleApiError } from "../../utils/errorHandler";
+import { LOCKED_MESSAGE } from "../../utils/leadRules";
 
 // No filter chosen ("all" everywhere).
 const NO_FILTERS: LeadFilters = {
@@ -61,6 +66,8 @@ const EMPTY_FORM: LeadFormData = {
 };
 
 const SEARCH_DELAY_MS = 300; // wait until typing pauses before searching
+const UNASSIGNED = "__unassigned__";
+const MAX_PICK = 5000; // most leads "Pick N" can tick at once
 
 const Prospects = () => {
   const { user } = useAuth();
@@ -99,6 +106,14 @@ const Prospects = () => {
   const [loadingTimeline, setLoadingTimeline] = useState(false);
   const [markingRead, setMarkingRead] = useState(false);
 
+  // ---------- ticking and assigning (managers) ----------
+  const [selected, setSelected] = useState<Record<string, string | null>>({}); // ticked lead id -> its caller
+  const [bulkCaller, setBulkCaller] = useState(""); // caller chosen in the selection bar
+  const [pickCount, setPickCount] = useState("10");
+  const [pickFrom, setPickFrom] = useState(""); // caller chosen in "Pick ... or from"
+  const [picking, setPicking] = useState(false);
+  const [assigning, setAssigning] = useState(false);
+
   // Load the dropdown choices (callers, lists, CSV files...) and the total. Again after a lead is added or deleted.
   useEffect(() => {
     const loadOptions = async () => {
@@ -133,6 +148,14 @@ const Prospects = () => {
         if (outdated) return;
         setLeads(response.data.leads);
         setMatching(response.data.total);
+        // Keep the caller of ticked leads up to date (they may have just been moved)
+        setSelected((current) => {
+          const next = { ...current };
+          for (const lead of response.data.leads) {
+            if (lead.id in next) next[lead.id] = lead.assignedTo;
+          }
+          return next;
+        });
       } catch (error) {
         if (!outdated) toast.error(handleApiError(error));
       } finally {
@@ -289,6 +312,136 @@ const Prospects = () => {
     }
   };
 
+  // ---------- ticking and assigning handlers ----------
+
+  const toggleLead = (lead: Lead, checked: boolean) => {
+    const next = { ...selected };
+    if (checked) next[lead.id] = lead.assignedTo;
+    else delete next[lead.id];
+    setSelected(next);
+  };
+
+  // The checkbox in the header ticks or unticks every lead on this page.
+  const togglePage = (checked: boolean) => {
+    const next = { ...selected };
+    for (const lead of leads) {
+      if (checked) next[lead.id] = lead.assignedTo;
+      else delete next[lead.id];
+    }
+    setSelected(next);
+  };
+
+  const clearSelection = () => {
+    setSelected({});
+    setBulkCaller("");
+    setPickFrom("");
+  };
+
+  // "Pick N": tick that many leads (matching the filters on screen) that have no caller, or that belong to one caller.
+  const handlePick = async (owner: string) => {
+    const count = Math.min(
+      MAX_PICK,
+      Math.max(1, Number.parseInt(pickCount, 10) || 0),
+    );
+    setPickFrom(owner === UNASSIGNED ? "" : owner);
+    setPicking(true);
+    try {
+      const response = await pickLeads(filters, searchToSend, owner, count);
+      const leadIds = response.data.leadIds;
+      if (leadIds.length === 0) {
+        toast.info(response.message);
+        return;
+      }
+
+      const next: Record<string, string | null> = {};
+      for (const leadId of leadIds) {
+        next[leadId] = owner === UNASSIGNED ? null : owner;
+      }
+      setSelected(next);
+      setBulkCaller("");
+      // Show the matching view, so the ticked leads are the ones on screen.
+      setFilters({ ...filters, assignee: owner });
+      setPage(1);
+      toast.success(response.message);
+    } catch (error) {
+      toast.error(handleApiError(error));
+    } finally {
+      setPicking(false);
+    }
+  };
+
+  // Gives the leads to a caller (memberId null = takes the caller off).
+  // Leads with a follow-up waiting stay with their member; only the Admin is asked whether to move them too.
+  const assignMany = async (leadIds: string[], memberId: string | null) => {
+    setAssigning(true);
+    try {
+      const response = await assignLeads(leadIds, memberId);
+      let moved = response.data.moved;
+      let kept = response.data.locked;
+
+      if (
+        kept.length > 0 &&
+        isAdmin &&
+        window.confirm(
+          `${kept.length} of these lead(s) have a follow-up waiting, so they stayed with their member.\n\nMove them too?`,
+        )
+      ) {
+        const overrideResponse = await assignLeads(kept, memberId, true);
+        moved += overrideResponse.data.moved;
+        kept = [];
+      }
+
+      const done = memberId
+        ? `${moved} leads assigned`
+        : `${moved} leads unassigned`;
+      if (kept.length > 0)
+        toast.warning(
+          `${done} · ${kept.length} kept with their member (follow-up waiting)`,
+        );
+      else toast.success(done);
+      clearSelection();
+      reloadList();
+    } catch (error) {
+      toast.error(handleApiError(error));
+    } finally {
+      setAssigning(false);
+    }
+  };
+
+  const handleBulkAssign = () => assignMany(Object.keys(selected), bulkCaller);
+
+  const handleUnassign = () => {
+    const leadIds = Object.keys(selected).filter((leadId) => selected[leadId]);
+    if (!window.confirm(`Remove the caller from ${leadIds.length} lead(s)?`))
+      return;
+    assignMany(leadIds, null);
+  };
+
+  // The caller dropdown in one row.
+  const handleRowAssign = async (lead: Lead, memberId: string | null) => {
+    try {
+      const response = await assignLeads([lead.id], memberId);
+      if (response.data.locked.length > 0) {
+        if (!isAdmin) {
+          toast.error(LOCKED_MESSAGE);
+          return;
+        }
+        const moveAnyway = window.confirm(
+          "This lead has a follow-up waiting, so it normally stays with its member until the follow-up is done.\n\nMove it anyway?",
+        );
+        if (!moveAnyway) {
+          toast.error("Kept with its member — follow-up waiting.");
+          return;
+        }
+        await assignLeads([lead.id], memberId, true);
+      }
+      toast.success("Assignment updated");
+      reloadList();
+    } catch (error) {
+      toast.error(handleApiError(error));
+    }
+  };
+
   // ---------- quick views ----------
 
   const activeFilterCount = Object.values(filters).filter(
@@ -311,7 +464,7 @@ const Prospects = () => {
   });
 
   const quickViews: QuickView[] = [
-    quickView("Unassigned", "assignee", "__unassigned__"),
+    quickView("Unassigned", "assignee", UNASSIGNED),
     quickView("To call", "callStatus", "assigned"),
     quickView("Never called", "called", "never"),
     quickView("Needs follow-up", "called", "stale"),
@@ -326,6 +479,9 @@ const Prospects = () => {
   }
 
   const total = options?.total ?? 0;
+  const callers = options?.callers ?? [];
+  const selectedCount = Object.keys(selected).length;
+  const withCallerCount = Object.values(selected).filter(Boolean).length;
 
   return (
     <div>
@@ -349,7 +505,33 @@ const Prospects = () => {
             matching={matching}
             total={total}
             onAddLead={isAdmin ? openAddForm : undefined}
-          />
+          >
+            {isManager && (
+              <>
+                <LeadPickBar
+                  count={pickCount}
+                  onCountChange={setPickCount}
+                  callers={callers}
+                  pickFrom={pickFrom}
+                  picking={picking}
+                  onPick={handlePick}
+                />
+                {selectedCount > 0 && (
+                  <LeadSelectionBar
+                    selectedCount={selectedCount}
+                    withCallerCount={withCallerCount}
+                    callers={callers}
+                    bulkCaller={bulkCaller}
+                    onBulkCallerChange={setBulkCaller}
+                    assigning={assigning}
+                    onAssign={handleBulkAssign}
+                    onUnassign={handleUnassign}
+                    onClear={clearSelection}
+                  />
+                )}
+              </>
+            )}
+          </LeadToolbar>
           <LeadQuickViews views={quickViews} />
           {showFilters && (
             <LeadFilterPanel
@@ -366,6 +548,10 @@ const Prospects = () => {
           hasAnyLeads={total > 0}
           callerNames={callerNames}
           canManage={isManager}
+          selected={selected}
+          onToggle={toggleLead}
+          onTogglePage={togglePage}
+          onAssign={handleRowAssign}
           onOpenDetails={openDetails}
           onEdit={openEditForm}
           onDelete={openDelete}

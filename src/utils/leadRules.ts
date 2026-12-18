@@ -13,3 +13,11 @@ export const getDeleteBlockReason = (lead: Lead): string | null => {
   }
   return null;
 };
+
+// A lead with a caller and a follow-up waiting stays with that caller (only the Admin can move it).
+export const isAssignmentLocked = (lead: Lead): boolean => {
+  return Boolean(lead.assignedTo) && Boolean(lead.followUpAt);
+};
+
+export const LOCKED_MESSAGE =
+  "This lead has a follow-up waiting, so it stays with its member until the follow-up is done.";
