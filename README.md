@@ -1,75 +1,45 @@
-# React + TypeScript + Vite
+# Serving Foxes Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + TypeScript + Vite + Tailwind. Same look as the old app, simple structure.
 
-Currently, two official plugins are available:
+## Run
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+cp .env.example .env    # VITE_API_URL=http://localhost:3000/api/v1
+npm run dev             # http://localhost:5173
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+The backend must be running too.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Folders
 
 ```
+src/
+├── main.tsx                 starts the app (router, login state, toasts)
+├── App.tsx
+├── routes/index.tsx         every page's URL + ProtectedRoute (login, approval, role)
+├── api/                     calls to the backend, one file per module
+│   ├── axiosInstance.ts     base URL + login token on every request
+│   └── authApi.ts
+├── context/AuthContext.tsx  who is signed in: useAuth()
+├── types/index.ts           data types (User, LoginData, ApiResponse ...)
+├── utils/                   errorHandler.ts, roles.ts, cn.ts
+├── styles/styles.css        the old app's colours, fonts and classes
+├── assets/                  logo images
+├── pages/                   PAGES: keep the state, call the API, pass data down
+│   ├── Auth/Login.tsx, Pending.tsx
+│   ├── Dashboard/Dashboard.tsx
+│   └── ComingSoon/ComingSoon.tsx
+└── components/              COMPONENTS: only show what they get through props
+    ├── common/              Button, Input, Label, FormField, Tabs, Loader, BrandIcons
+    ├── Layout/              AppLayout, Sidebar, Header, navItems
+    ├── Auth/                LoginForm, RequestAccessForm, PendingApproval
+    └── Dashboard/           WelcomeCard
+```
+
+## The rule
+
+- A **page** (`pages/Lead/LeadList.tsx`) has the `useState`, calls `api/leadApi.ts`, shows toasts, and passes data and functions to components.
+- A **component** (`components/Lead/LeadTable.tsx`) has a `Props` interface and only renders what it receives.
+- Shared building blocks (buttons, inputs) live in `components/common` and are used everywhere, so the look stays the same.

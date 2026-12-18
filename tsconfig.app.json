@@ -23,10 +23,7 @@
     "noFallthroughCasesInSwitch": true,
 
     "strict": true,
-    "noUncheckedSideEffectImports": true,
-    "paths": {
-      "@/*": ["./src/*"]
-    }
+    "noUncheckedSideEffectImports": true
   },
   "include": ["src"]
 }

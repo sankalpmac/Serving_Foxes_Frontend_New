@@ -1,13 +1,25 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "@/styles.css";
-import App from "@/App";
+import { BrowserRouter } from "react-router-dom";
+import { Toaster } from "sonner";
+import "./styles/styles.css";
+import App from "./App.tsx";
+import { AuthProvider } from "./context/AuthContext";
 
-const rootElement = document.getElementById("root");
-if (!rootElement) throw new Error("Root element #root not found in index.html");
-
-createRoot(rootElement).render(
+createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+      <Toaster
+        toastOptions={{
+          classNames: {
+            toast: "bg-background text-foreground border-border shadow-lg",
+            description: "text-muted-foreground",
+          },
+        }}
+      />
+    </BrowserRouter>
   </StrictMode>,
 );

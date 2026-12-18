@@ -18,5 +18,9 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // AuthContext.tsx exports its hook (useAuth) next to the provider, like the reference app.
+      'react-refresh/only-export-components': ['warn', { allowExportNames: ['useAuth'] }],
+    },
   },
 ])
