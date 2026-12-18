@@ -9,6 +9,7 @@ import type {
   LeadsPage,
   PickResult,
   TimelineEntry,
+  ListLead,
 } from "../types";
 
 export const getLeads = async (
@@ -124,6 +125,17 @@ export const pickLeads = async (
     {
       params: { ...filters, search, timeZone, owner, count },
     },
+  );
+  return response.data;
+};
+
+// Used by "Export selection"
+export const getLeadsByIds = async (
+  leadIds: string[],
+): Promise<ApiResponse<ListLead[]>> => {
+  const response = await axiosInstance.post<ApiResponse<ListLead[]>>(
+    "/leads/by-ids",
+    { leadIds },
   );
   return response.data;
 };

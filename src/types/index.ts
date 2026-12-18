@@ -156,3 +156,36 @@ export interface AssignResult {
 export interface PickResult {
   leadIds: string[];
 }
+
+// One email list, with how many leads are in it
+export interface EmailList {
+  id: string;
+  name: string;
+  description: string | null;
+  leadCount: number;
+}
+
+// The "New email list" form
+export interface NewEmailListData {
+  name: string;
+  description: string;
+}
+
+// A lead as shown in a list's View window and in CSV exports
+export interface ListLead {
+  id: string;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  company: string | null;
+  jobTitle: string | null;
+  website: string | null;
+  source: string | null;
+  status: string;
+}
+
+// Answer from GET /email-lists/:id/leads
+export interface EmailListLeads {
+  list: { id: string; name: string };
+  leads: ListLead[];
+}

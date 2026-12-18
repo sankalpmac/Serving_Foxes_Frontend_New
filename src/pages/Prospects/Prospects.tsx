@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { toast } from "sonner";
 
+import { addLeadsToEmailList } from "../../api/emailListApi";
 import {
   assignLeads,
   createLead,
@@ -9,12 +10,14 @@ import {
   getLeadById,
   getLeadFilterOptions,
   getLeads,
+  getLeadsByIds,
   getLeadTimeline,
   markLeadRepliesRead,
   pickLeads,
   updateLead,
 } from "../../api/leadApi";
 import Tabs from "../../components/common/Tabs";
+import AddToListModal from "../../components/Prospects/AddToListModal";
 import DeleteLeadModal from "../../components/Prospects/DeleteLeadModal";
 import LeadDetailsPanel from "../../components/Prospects/LeadDetailsPanel";
 import LeadFilterPanel from "../../components/Prospects/LeadFilterPanel";
@@ -35,8 +38,10 @@ import type {
   LeadFormData,
   TimelineEntry,
 } from "../../types";
+import { downloadCsv, leadsToCsvRows } from "../../utils/csv";
 import { handleApiError } from "../../utils/errorHandler";
 import { LOCKED_MESSAGE } from "../../utils/leadRules";
+import EmailLists from "./EmailLists";
 
 // No filter chosen ("all" everywhere).
 const NO_FILTERS: LeadFilters = {
@@ -73,6 +78,7 @@ const Prospects = () => {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const isManager = isAdmin || user?.role === "senior_consultant";
+  const [activeTab, setActiveTab] = useState("leads");
 
   // ---------- list, search, filters ----------
   const [filters, setFilters] = useState<LeadFilters>(NO_FILTERS);
@@ -113,6 +119,11 @@ const Prospects = () => {
   const [pickFrom, setPickFrom] = useState(""); // caller chosen in "Pick ... or from"
   const [picking, setPicking] = useState(false);
   const [assigning, setAssigning] = useState(false);
+
+  // ---------- add to list (managers) ----------
+  const [addToListOpen, setAddToListOpen] = useState(false);
+  const [targetList, setTargetList] = useState(""); // list chosen in "Add to email list"
+  const [addingToList, setAddingToList] = useState(false);
 
   // Load the dropdown choices (callers, lists, CSV files...) and the total. Again after a lead is added or deleted.
   useEffect(() => {
@@ -442,6 +453,36 @@ const Prospects = () => {
     }
   };
 
+  // ---------- add to list / export handlers ----------
+
+  const handleAddToList = async () => {
+    setAddingToList(true);
+    try {
+      const response = await addLeadsToEmailList(
+        targetList,
+        Object.keys(selected),
+      );
+      toast.success(response.message);
+      setAddToListOpen(false);
+      clearSelection();
+      reloadList();
+    } catch (error) {
+      toast.error(handleApiError(error));
+    } finally {
+      setAddingToList(false);
+    }
+  };
+
+  // Downloads the ticked leads as a CSV file.
+  const handleExportSelection = async () => {
+    try {
+      const response = await getLeadsByIds(Object.keys(selected));
+      downloadCsv("selected-leads.csv", leadsToCsvRows(response.data));
+    } catch (error) {
+      toast.error(handleApiError(error));
+    }
+  };
+
   // ---------- quick views ----------
 
   const activeFilterCount = Object.values(filters).filter(
@@ -480,20 +521,32 @@ const Prospects = () => {
 
   const total = options?.total ?? 0;
   const callers = options?.callers ?? [];
+  const emailLists = options?.emailLists ?? [];
+
+  // Managers also get the Email lists tab (same as the old app)
+  const tabs = [{ value: "leads", label: `Leads (${total.toLocaleString()})` }];
+  if (isManager)
+    tabs.push({ value: "lists", label: `Email lists (${emailLists.length})` });
   const selectedCount = Object.keys(selected).length;
   const withCallerCount = Object.values(selected).filter(Boolean).length;
 
   return (
     <div>
-      {/* More tabs (CSV files, Email lists, ...) come in the next steps */}
+      {/* More tabs (CSV files, Call assignments, ...) come in the next steps */}
       <Tabs
-        tabs={[{ value: "leads", label: `Leads (${total.toLocaleString()})` }]}
-        activeTab="leads"
-        onChange={() => {}}
+        tabs={tabs}
+        activeTab={activeTab}
+        onChange={setActiveTab}
         fullWidth={false}
       />
 
-      <div className="mt-4 space-y-3">
+      {activeTab === "lists" && (
+        <div className="mt-4">
+          <EmailLists onListsChanged={reloadList} />
+        </div>
+      )}
+
+      <div className={activeTab === "leads" ? "mt-4 space-y-3" : "hidden"}>
         <div>
           <LeadToolbar
             search={search}
@@ -505,6 +558,9 @@ const Prospects = () => {
             matching={matching}
             total={total}
             onAddLead={isAdmin ? openAddForm : undefined}
+            selectedCount={selectedCount}
+            onAddToList={isManager ? () => setAddToListOpen(true) : undefined}
+            onExportSelection={isManager ? handleExportSelection : undefined}
           >
             {isManager && (
               <>
@@ -574,6 +630,17 @@ const Prospects = () => {
         onChange={handleFormChange}
         onSubmit={handleFormSubmit}
         onClose={closeForm}
+      />
+
+      <AddToListModal
+        open={addToListOpen}
+        selectedCount={selectedCount}
+        lists={emailLists}
+        listId={targetList}
+        adding={addingToList}
+        onListChange={setTargetList}
+        onAdd={handleAddToList}
+        onClose={() => setAddToListOpen(false)}
       />
 
       <DeleteLeadModal
